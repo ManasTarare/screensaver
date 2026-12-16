@@ -6,7 +6,7 @@
 #
 # What it changes:
 #   * your screensaver (Settings > Personalization > Lock screen > Screen saver):
-#     Lakeside, the wait time, and "On resume, display logon screen" (from 'lock' in settings.ini)
+#     Lakeside, the wait time, and "On resume, display logon screen" (from 'lock_when_closed' in settings.ini)
 #   * if settings.ini turns the laptop off after a while, the power plan's "turn off screen" and
 #     "sleep" timers are moved to just after that, so Windows doesn't cut the screensaver short.
 #     Your old timers are saved in .power_backup.txt and put back by -Uninstall.
@@ -76,7 +76,7 @@ if (-not (Test-Path $scr)) {
     exit 1
 }
 if ($Minutes -lt 1) { $Minutes = 1 }
-$lock = (Read-Setting 'lock' 'yes') -match '^(yes|true|on|1)$'
+$lock = (Read-Setting 'lock_when_closed' 'no') -match '^(yes|true|on|1)$'
 $offAfter = [double](Read-Setting 'off_after_minutes' '60')
 $offAction = Read-Setting 'off_action' 'hibernate'
 
@@ -111,9 +111,9 @@ $sleep = Get-PowerSeconds SUB_SLEEP STANDBYIDLE
 Write-Host 'Lakeside screensaver installed.'
 Write-Host ("  screensaver     : " + $now.'SCRNSAVE.EXE')
 Write-Host ("  starts after    : " + ([int]$now.ScreenSaveTimeOut / 60) + " minute(s) without keyboard or mouse")
-Write-Host ("  lock when it ends: " + $(if ($now.ScreenSaverIsSecure -eq '1') { 'yes' } else { 'no' }))
+Write-Host ("  password when you come back: " + $(if ($now.ScreenSaverIsSecure -eq '1') { 'yes' } else { 'no' }))
 if ($offAfter -gt 0) {
-    Write-Host ("  turns laptop off: $offAction after the screensaver has run $offAfter minutes")
+    Write-Host ("  nobody back      : after $offAfter minutes it locks and the laptop does: $offAction")
 }
 Write-Host ("  Windows timers  : screen off " + ($video[0] / 60) + "/" + ($video[1] / 60) + " min, sleep " +
     ($sleep[0] / 60) + "/" + ($sleep[1] / 60) + " min (plugged in / battery)")

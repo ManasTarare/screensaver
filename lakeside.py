@@ -22,8 +22,8 @@ Music:      put .mp3 / .ogg / .wav / .flac files in the "music" folder
 Keys:       SPACE pause   LEFT/RIGHT season   M mute   +/- volume
             H info bar    S screenshot        ESC quit
 Screensaver: build with build_screensaver.bat (runs with /s, /c, /p), install with
-            install_screensaver.ps1. settings.ini: lock when it ends, turn the laptop
-            off after it has run a while with nobody there.
+            install_screensaver.ps1. settings.ini: after it has run a while with nobody
+            there, lock and turn the laptop off.
 """
 import argparse
 import configparser
@@ -1031,14 +1031,14 @@ def find_file(name):
 
 
 def load_settings():
-    s = {"lock": True, "off_after_minutes": 60.0, "off_action": "hibernate"}
+    s = {"lock_when_closed": False, "off_after_minutes": 60.0, "off_action": "hibernate"}
     path = os.environ.get("LAKESIDE_SETTINGS") or find_file("settings.ini")
     if path and os.path.isfile(path):
         cp = configparser.ConfigParser(inline_comment_prefixes=(";", "#"))
         try:
             cp.read(path, encoding="utf-8")
             sec = cp["screensaver"]
-            s["lock"] = sec.getboolean("lock", fallback=s["lock"])
+            s["lock_when_closed"] = sec.getboolean("lock_when_closed", fallback=s["lock_when_closed"])
             s["off_after_minutes"] = sec.getfloat("off_after_minutes", fallback=s["off_after_minutes"])
             s["off_action"] = sec.get("off_action", fallback=s["off_action"]).strip().lower()
         except (configparser.Error, ValueError, KeyError) as e:
@@ -1159,11 +1159,11 @@ def main():
         img, S = scene.frame(t)
         return img, S, scene.swing_deg
 
-    def finish():
+    def finish(lock=False):
         worker.shutdown(wait=True, cancel_futures=True)
         pygame.quit()
-        if saver == "s" and settings["lock"]:
-            lock_workstation()                 # the screensaver ends: lock the laptop
+        if saver == "s" and lock:
+            lock_workstation()
 
     year = music.year_for(args.year)
     pending = worker.submit(advance, 0.0, 0.0, year)
@@ -1177,7 +1177,7 @@ def main():
         for e in pygame.event.get():
             music.event(e)
             if e.type == pygame.QUIT:
-                finish()
+                finish(lock=settings["lock_when_closed"])
                 return
             if saver == "s":
                 # a screensaver closes on any key, click, or real mouse movement
@@ -1188,7 +1188,7 @@ def main():
                     if moved < 12:
                         continue
                 if e.type in (pygame.MOUSEMOTION, pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN, pygame.MOUSEWHEEL):
-                    finish()
+                    finish(lock=settings["lock_when_closed"])     # you're back: straight to your screen
                     return
                 continue
             if e.type == pygame.KEYDOWN:
@@ -1222,7 +1222,7 @@ def main():
             # nobody has come back: fade the song out, lock, and turn the laptop off
             music.fade_out(2500)
             pygame.time.wait(2600)
-            finish()
+            finish(lock=True)
             power_off(settings["off_action"])
             return
         if music.started:            # a song (re)started: the seasons begin again with it

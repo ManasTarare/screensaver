@@ -60,12 +60,14 @@ seasons start again together, from summer. Pausing (Space) pauses both.
 What happens then:
 
 * After the set minutes without keyboard or mouse, Lakeside starts fullscreen with your music.
-* Any key, click or mouse movement closes it and **locks the laptop** (sign in with your PIN or password).
+* Within the hour, any key, click or mouse movement closes it and takes you **straight back to your
+  screen**, no password.
 * If nobody comes back, after the screensaver has run **60 minutes** the song fades out, the laptop
-  locks and **hibernates** (powers off completely; your open apps are back when you sign in).
+  locks and **hibernates** (powers off completely). When you turn it on again you sign in with your
+  PIN or password, and your open apps are back.
 
-Change these in **`settings.ini`** (`lock`, `off_after_minutes`, `off_action` = hibernate / sleep /
-shutdown). The screensaver reads it every time it starts; run the installer again after changing
+Change these in **`settings.ini`** (`lock_when_closed` = yes to ask for the password every time,
+`off_after_minutes`, `off_action` = hibernate / sleep / shutdown). The screensaver reads it every time it starts; run the installer again after changing
 `off_after_minutes` so Windows' own timers match.
 
 The installer changes your screensaver settings (Lakeside, wait time, "On resume, display logon
