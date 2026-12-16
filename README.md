@@ -50,19 +50,35 @@ seasons start again together, from summer. Pausing (Space) pauses both.
 
 1. Run `build_screensaver.bat`. It makes `Screensaver\lakeside\lakeside.scr` (run it again after
    changing `lakeside.py`).
-2. Install it so it starts after 5 minutes without keyboard or mouse:
+2. Install it:
 
    ```
-   powershell -ExecutionPolicy Bypass -File install_screensaver.ps1 -Minutes 5
+   powershell -ExecutionPolicy Bypass -File install_screensaver.ps1             # starts after 1 minute
+   powershell -ExecutionPolicy Bypass -File install_screensaver.ps1 -Minutes 5  # or after 5 minutes
    ```
 
-   Or right-click `Screensaver\lakeside\lakeside.scr`, choose **Install**, and pick the wait time
-   in the *Screen saver settings* window. To remove it again: `install_screensaver.ps1 -Uninstall`.
-3. In *Settings > System > Power* make "turn off my screen" longer than the screensaver wait,
-   otherwise the screen goes dark before the screensaver starts.
+What happens then:
+
+* After the set minutes without keyboard or mouse, Lakeside starts fullscreen with your music.
+* Any key, click or mouse movement closes it and **locks the laptop** (sign in with your PIN or password).
+* If nobody comes back, after the screensaver has run **60 minutes** the song fades out, the laptop
+  locks and **hibernates** (powers off completely; your open apps are back when you sign in).
+
+Change these in **`settings.ini`** (`lock`, `off_after_minutes`, `off_action` = hibernate / sleep /
+shutdown). The screensaver reads it every time it starts; run the installer again after changing
+`off_after_minutes` so Windows' own timers match.
+
+The installer changes your screensaver settings (Lakeside, wait time, "On resume, display logon
+screen") and, as a safety net, moves the power plan's "turn off screen" and "sleep" timers to just
+after the turn-off time, so Windows doesn't cut the screensaver short. Your previous timers are saved
+in `.power_backup.txt`. To remove everything and put them back:
+
+```
+powershell -ExecutionPolicy Bypass -File install_screensaver.ps1 -Uninstall
+```
 
 Keep the `Screensaver\lakeside` folder where it is: `lakeside.scr` needs the `_internal` folder
-next to it. The screensaver closes on any key, click or mouse movement.
+next to it.
 
 ## How it works (lakeside.py)
 

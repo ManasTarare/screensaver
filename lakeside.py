@@ -21,9 +21,12 @@ Run:        python lakeside.py            (fullscreen)
 Music:      put .mp3 / .ogg / .wav / .flac files in the "music" folder
 Keys:       SPACE pause   LEFT/RIGHT season   M mute   +/- volume
             H info bar    S screenshot        ESC quit
-Screensaver: build with build_screensaver.bat (runs with /s, /c, /p)
+Screensaver: build with build_screensaver.bat (runs with /s, /c, /p), install with
+            install_screensaver.ps1. settings.ini: lock when it ends, turn the laptop
+            off after it has run a while with nobody there.
 """
 import argparse
+import configparser
 import math
 import os
 import sys
@@ -958,6 +961,10 @@ class Music:
             return wanted
         return self.length / max(1, round(self.length / wanted))
 
+    def fade_out(self, ms):
+        if self.ok:
+            self.pg.mixer.music.fadeout(ms)
+
     def pause(self, on):
         if self.ok:
             if on:
@@ -1013,6 +1020,56 @@ def dpi_aware():
                 pass
 
 
+def find_file(name):
+    """Look for a file next to the program, or one or two folders up (for the screensaver)."""
+    b = base_dir()
+    for d in (b, os.path.dirname(b), os.path.dirname(os.path.dirname(b))):
+        p = os.path.join(d, name)
+        if os.path.exists(p):
+            return p
+    return None
+
+
+def load_settings():
+    s = {"lock": True, "off_after_minutes": 60.0, "off_action": "hibernate"}
+    path = os.environ.get("LAKESIDE_SETTINGS") or find_file("settings.ini")
+    if path and os.path.isfile(path):
+        cp = configparser.ConfigParser(inline_comment_prefixes=(";", "#"))
+        try:
+            cp.read(path, encoding="utf-8")
+            sec = cp["screensaver"]
+            s["lock"] = sec.getboolean("lock", fallback=s["lock"])
+            s["off_after_minutes"] = sec.getfloat("off_after_minutes", fallback=s["off_after_minutes"])
+            s["off_action"] = sec.get("off_action", fallback=s["off_action"]).strip().lower()
+        except (configparser.Error, ValueError, KeyError) as e:
+            print("settings.ini:", e)
+    return s
+
+
+def lock_workstation():
+    if sys.platform == "win32":
+        import ctypes
+        ctypes.windll.user32.LockWorkStation()
+
+
+def power_off(action):
+    """Turn the laptop off: hibernate (default), sleep, or shutdown."""
+    if sys.platform != "win32":
+        return
+    import ctypes
+    import subprocess
+    no_window = 0x08000000
+    if action == "shutdown":
+        subprocess.run(["shutdown", "/s", "/t", "0"], creationflags=no_window)
+    elif action == "sleep":
+        # on Modern Standby laptops, switching the screen off sends them to standby
+        ctypes.windll.user32.PostMessageW(0xFFFF, 0x0112, 0xF170, 2)
+    else:
+        r = subprocess.run(["shutdown", "/h"], creationflags=no_window)
+        if r.returncode != 0:                     # hibernate is switched off: fall back to sleep
+            ctypes.windll.user32.PostMessageW(0xFFFF, 0x0112, 0xF170, 2)
+
+
 def message(text):
     if sys.platform == "win32":
         import ctypes
@@ -1049,6 +1106,9 @@ def main():
         os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     else:
         dpi_aware()
+    if saver == "s":
+        os.environ["SDL_VIDEO_ALLOW_SCREENSAVER"] = "1"     # keep Windows' power timers working
+    settings = load_settings()
     import pygame
     pygame.init()
 
@@ -1102,6 +1162,8 @@ def main():
     def finish():
         worker.shutdown(wait=True, cancel_futures=True)
         pygame.quit()
+        if saver == "s" and settings["lock"]:
+            lock_workstation()                 # the screensaver ends: lock the laptop
 
     year = music.year_for(args.year)
     pending = worker.submit(advance, 0.0, 0.0, year)
@@ -1155,6 +1217,14 @@ def main():
                     name = os.path.join(base_dir(), f"lakeside_{shots:03d}.png")
                     pygame.image.save(screen, name)
                     print("saved", name)
+        off_after = settings["off_after_minutes"]
+        if saver == "s" and off_after > 0 and pygame.time.get_ticks() - started >= off_after * 60000:
+            # nobody has come back: fade the song out, lock, and turn the laptop off
+            music.fade_out(2500)
+            pygame.time.wait(2600)
+            finish()
+            power_off(settings["off_action"])
+            return
         if music.started:            # a song (re)started: the seasons begin again with it
             music.started = False
             year = music.year_for(args.year)

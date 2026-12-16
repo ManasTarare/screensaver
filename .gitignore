@@ -10,3 +10,6 @@ music/*
 
 # screenshots saved with the S key
 lakeside_*.png
+
+# your saved power timers (made by install_screensaver.ps1)
+.power_backup.txt
