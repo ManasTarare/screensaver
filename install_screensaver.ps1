@@ -1,7 +1,7 @@
 # Installs (or removes) the Lakeside screensaver for the current Windows user.
 #
-#   powershell -ExecutionPolicy Bypass -File install_screensaver.ps1              # start after 1 minute
-#   powershell -ExecutionPolicy Bypass -File install_screensaver.ps1 -Minutes 5   # start after 5 minutes
+#   powershell -ExecutionPolicy Bypass -File install_screensaver.ps1              # start after 5 minutes
+#   powershell -ExecutionPolicy Bypass -File install_screensaver.ps1 -Minutes 1   # start after 1 minute
 #   powershell -ExecutionPolicy Bypass -File install_screensaver.ps1 -Uninstall   # remove, restore power settings
 #
 # What it changes:
@@ -12,7 +12,7 @@
 #     Your old timers are saved in .power_backup.txt and put back by -Uninstall.
 # Build the screensaver first with build_screensaver.bat.
 param(
-    [int]$Minutes = 1,
+    [int]$Minutes = 5,
     [switch]$Uninstall
 )
 

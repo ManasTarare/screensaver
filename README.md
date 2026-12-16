@@ -53,8 +53,8 @@ seasons start again together, from summer. Pausing (Space) pauses both.
 2. Install it:
 
    ```
-   powershell -ExecutionPolicy Bypass -File install_screensaver.ps1             # starts after 1 minute
-   powershell -ExecutionPolicy Bypass -File install_screensaver.ps1 -Minutes 5  # or after 5 minutes
+   powershell -ExecutionPolicy Bypass -File install_screensaver.ps1             # starts after 5 minutes
+   powershell -ExecutionPolicy Bypass -File install_screensaver.ps1 -Minutes 1  # or after 1 minute
    ```
 
 What happens then:
