@@ -130,7 +130,7 @@ Run `add_shortcuts.ps1` once (after building) to get these anywhere in Windows:
 
 | Keys | What it does |
 |---|---|
-| Ctrl+Alt+S | Start the screensaver now (the next scene in turn; any key closes it) |
+| Ctrl+Alt+0 | Start the screensaver now (the next scene in turn; any key closes it) |
 | Ctrl+Alt+1 | Open the lakeside scene with its song |
 | Ctrl+Alt+2 | Open the terrace scene with its song |
 | Ctrl+Alt+3 | Open the Lord Vishnu scene with its song |
