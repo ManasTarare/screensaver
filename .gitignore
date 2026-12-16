@@ -13,3 +13,6 @@ lakeside_*.png
 
 # your saved power timers (made by install_screensaver.ps1)
 .power_backup.txt
+
+# whose turn it is (made by the screensaver)
+.next_scene

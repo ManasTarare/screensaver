@@ -887,7 +887,8 @@ class Renderer:
 # ----------------------------------------------------------------------------
 # music
 # ----------------------------------------------------------------------------
-def find_music(explicit=None):
+def find_music(explicit=None, scene="lakeside"):
+    """The songs for a scene: music/<scene>/ if that folder exists, otherwise the songs in music/."""
     if explicit:
         if os.path.isfile(explicit):
             return [explicit]
@@ -895,12 +896,50 @@ def find_music(explicit=None):
     else:
         b = base_dir()
         dirs = [os.path.join(d, "music") for d in (b, os.path.dirname(b), os.path.dirname(os.path.dirname(b)))]
+
+    def songs(d):
+        return sorted(os.path.join(d, f) for f in os.listdir(d) if f.lower().endswith(AUDIO_EXT))
+
     for d in dirs:
         if os.path.isdir(d):
-            files = sorted(os.path.join(d, f) for f in os.listdir(d) if f.lower().endswith(AUDIO_EXT))
+            own = os.path.join(d, scene)
+            files = songs(own) if os.path.isdir(own) else songs(d)
             if files:
                 return files
     return []
+
+
+# ----------------------------------------------------------------------------
+# the scenes, and taking turns between them
+# ----------------------------------------------------------------------------
+SCENE_NAMES = ("lakeside", "terrace")       # a new scene: a module <name>.py with SceneClass in it
+
+
+def scene_class(name):
+    if name == "lakeside":
+        return Scene
+    import importlib
+    return importlib.import_module(name).SceneClass
+
+
+def next_scene(order):
+    """The screensaver shows the scenes in turn: each time it starts, the next one.
+    The turn is kept in a small file next to settings.ini, so it carries on after a restart."""
+    order = [n for n in order if n] or ["lakeside"]
+    ini = find_file("settings.ini")
+    state = os.path.join(os.path.dirname(ini) if ini else base_dir(), ".next_scene")
+    try:
+        with open(state, encoding="utf-8") as f:
+            last = f.read().strip()
+        i = (order.index(last) + 1) % len(order) if last in order else 0
+    except (OSError, ValueError):
+        i = 0
+    try:
+        with open(state, "w", encoding="utf-8") as f:
+            f.write(order[i])
+    except OSError as e:
+        print("could not save the turn:", e)
+    return order[i]
 
 
 class Music:
@@ -1031,7 +1070,8 @@ def find_file(name):
 
 
 def load_settings():
-    s = {"lock_when_closed": False, "off_after_minutes": 60.0, "off_action": "hibernate"}
+    s = {"lock_when_closed": False, "off_after_minutes": 60.0, "off_action": "hibernate",
+         "scenes": list(SCENE_NAMES)}
     path = os.environ.get("LAKESIDE_SETTINGS") or find_file("settings.ini")
     if path and os.path.isfile(path):
         cp = configparser.ConfigParser(inline_comment_prefixes=(";", "#"))
@@ -1041,6 +1081,9 @@ def load_settings():
             s["lock_when_closed"] = sec.getboolean("lock_when_closed", fallback=s["lock_when_closed"])
             s["off_after_minutes"] = sec.getfloat("off_after_minutes", fallback=s["off_after_minutes"])
             s["off_action"] = sec.get("off_action", fallback=s["off_action"]).strip().lower()
+            names = [n.strip().lower() for n in sec.get("scenes", fallback="").split(",") if n.strip()]
+            if names:
+                s["scenes"] = names
         except (configparser.Error, ValueError, KeyError) as e:
             print("settings.ini:", e)
     return s
@@ -1084,9 +1127,9 @@ def main():
     if saver == "p":                 # the little preview in Screen Saver Settings
         return
     if saver == "c":
-        message("Lakeside screensaver\n\nThere are no settings.\n"
-                "To add music, put .mp3 / .ogg / .wav files in the 'music' folder\n"
-                "next to the Lakeside files (D:\\Image\\music).")
+        message("Lakeside screensaver\n\nThe scenes take turns: each time the screensaver starts,\n"
+                "it shows the next one. Settings are in settings.ini.\n"
+                "Each scene's songs go in its own folder: music\\lakeside, music\\terrace.")
         return
 
     ap = argparse.ArgumentParser(description="Animated dot-matrix lakeside through the seasons.")
@@ -1098,6 +1141,7 @@ def main():
     ap.add_argument("--music", help="a song file or a folder of songs (default: the 'music' folder)")
     ap.add_argument("--volume", type=float, default=0.6)
     ap.add_argument("--mute", action="store_true", help="no music")
+    ap.add_argument("--scene", choices=SCENE_NAMES, help="which scene (the screensaver takes turns)")
     ap.add_argument("--shot", help="save one picture to this PNG and exit (no window)")
     ap.add_argument("--at", type=float, default=0.0, help="time in seconds for --shot")
     args = ap.parse_args([] if saver else None)
@@ -1143,10 +1187,17 @@ def main():
     screen.fill((0, 0, 0))
     pygame.display.flip()
 
-    scene = Scene(seed=args.seed, year=args.year)
+    name = next_scene(settings["scenes"]) if saver == "s" else (args.scene or "lakeside")
+    try:
+        cls = scene_class(name)
+    except (ImportError, AttributeError) as e:
+        print("scene", name, "not found:", e)
+        name, cls = "lakeside", Scene
+    scene = cls(seed=args.seed, year=args.year) if cls is Scene else cls(year=args.year)
+    pygame.display.set_caption(name)
     ren = Renderer(cell)
     ox, oy = (ren.w - sw) // 2, (ren.h - sh) // 2 if fullscreen else 0
-    music = Music(pygame, [] if args.mute else find_music(args.music), args.volume)
+    music = Music(pygame, [] if args.mute else find_music(args.music, name), args.volume)
 
     # the next picture is worked out on a second core while this one is drawn
     from concurrent.futures import ThreadPoolExecutor

@@ -13,6 +13,21 @@ mint-green palette, fullscreen. It drifts through the year on a loop (about 40 s
 
 Extras: fish rising (ripple rings), birds crossing the sky, a breeze in the willow, the swing rocking.
 
+### Second scene: the terrace (terrace.py)
+
+The porch of an old stone house high in the mountains: a rough fieldstone wall with an old arched
+door, small uneven flagstones, a weathered plank railing with potted plants, a tea table with two
+chairs, tea and biscuits, and beyond it a valley with drifting cloud and big snow-capped peaks.
+Prayer flags flutter from the eave, a wind chime sways, smoke drifts from the chimney, an eagle
+circles over the valley and cloud shadows slide across it. Through the year fallen leaves pile up
+on the porch in autumn and snow builds up slowly through the winter.
+
+```
+python terrace.py --window                    # watch it
+python terrace.py --video terrace.mp4         # a silent preview video
+python terrace.py --sheet seasons.png         # the four seasons in one picture
+```
+
 ## Run
 
 Double-click `run.bat`, or:
@@ -38,9 +53,10 @@ folder), `--mute`, `--cell 6` (pixels per box), `--shot out.png --at 14` (save o
 
 ## Music
 
-Put `.mp3`, `.ogg`, `.wav` or `.flac` files in the **`music`** folder. They play in name order and
-loop, fading in gently. Both the program and the screensaver use this folder. Songs are not part
-of this repository; add your own.
+Each scene has its own songs: put `.mp3`, `.ogg`, `.wav` or `.flac` files in **`music\lakeside`**
+and **`music\terrace`** (songs straight in `music` are used by a scene that has no folder of its
+own). They play in name order and loop, fading in gently. Both the program and the screensaver use
+these folders. Songs are not part of this repository; add your own.
 
 The picture keeps time with the song: the year is stretched a little so that a whole number of
 years fits each song (4:50 song -> 7 years of 41.4 s), and when the song ends the song and the
@@ -59,7 +75,12 @@ seasons start again together, from summer. Pausing (Space) pauses both.
 
 What happens then:
 
-* After the set minutes without keyboard or mouse, Lakeside starts fullscreen with your music.
+* After the set minutes without keyboard or mouse, the screensaver starts fullscreen with music.
+* **The scenes take turns.** Each time the screensaver starts it shows the next scene in the
+  `scenes` list in `settings.ini` (lakeside, then terrace, then lakeside...), each with its own
+  song. It remembers whose turn it is (in `.next_scene`), so it carries on after the laptop was
+  turned off. A new scene is a `<name>.py` with a `SceneClass`, added to `SCENE_NAMES` in
+  `lakeside.py` and to the list in `settings.ini`.
 * Within the hour, any key, click or mouse movement closes it and takes you **straight back to your
   screen**, no password.
 * If nobody comes back, after the screensaver has run **60 minutes** the song fades out, the laptop
