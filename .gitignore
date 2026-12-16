@@ -1,0 +1,12 @@
+# screensaver build output (recreate it with build_screensaver.bat)
+Screensaver/
+build/
+*.spec
+__pycache__/
+
+# songs are not shared in the repository: put your own in music/
+music/*
+!music/README.txt
+
+# screenshots saved with the S key
+lakeside_*.png

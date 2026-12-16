@@ -1,1 +1,80 @@
-# screensaver
+# Lakeside: an animated dot-matrix scene
+
+A willow on the right bank of a wide, shining lake, a rope swing under it, light pouring
+through a gap in its leaves, and a little white gazebo with a lantern on the left bank.
+Drawn entirely from code as a grid of small square boxes with a soft haze and a bright,
+mint-green palette, fullscreen. It drifts through the year on a loop (about 40 seconds a year):
+
+* **summer**: thick sunlit crown, willow curtains, light rays, glittering water, butterflies, flowers
+* **autumn**: the crown turns orange and red and lets its leaves go box by box; golden grass, leaf litter
+* **winter**: bare limbs and twigs, snowy mountains, snowfall in three depths, ice at the shore,
+  snow on the gazebo roof and its lantern glowing warm
+* **spring**: leaves and wild flowers come back
+
+Extras: fish rising (ripple rings), birds crossing the sky, a breeze in the willow, the swing rocking.
+
+## Run
+
+Double-click `run.bat`, or:
+
+```
+pip install -r requirements.txt
+python lakeside.py            # fullscreen
+python lakeside.py --window   # in a window
+```
+
+| Key | Action |
+| --- | --- |
+| Esc | quit |
+| Space | pause / resume |
+| ← / → | previous / next season |
+| H | show / hide the info bar |
+| M | mute / unmute music |
+| + / - | music volume |
+| S | save a screenshot (PNG, in this folder) |
+
+Options: `--year 80` (slower year), `--seed 3` (differently shaped tree), `--music path` (a song or
+folder), `--mute`, `--cell 6` (pixels per box), `--shot out.png --at 14` (save one picture, no window).
+
+## Music
+
+Put `.mp3`, `.ogg`, `.wav` or `.flac` files in the **`music`** folder. They play in name order and
+loop, fading in gently. Both the program and the screensaver use this folder. Songs are not part
+of this repository; add your own.
+
+The picture keeps time with the song: the year is stretched a little so that a whole number of
+years fits each song (4:50 song -> 7 years of 41.4 s), and when the song ends the song and the
+seasons start again together, from summer. Pausing (Space) pauses both.
+
+## Screensaver
+
+1. Run `build_screensaver.bat`. It makes `Screensaver\lakeside\lakeside.scr` (run it again after
+   changing `lakeside.py`).
+2. Install it so it starts after 5 minutes without keyboard or mouse:
+
+   ```
+   powershell -ExecutionPolicy Bypass -File install_screensaver.ps1 -Minutes 5
+   ```
+
+   Or right-click `Screensaver\lakeside\lakeside.scr`, choose **Install**, and pick the wait time
+   in the *Screen saver settings* window. To remove it again: `install_screensaver.ps1 -Uninstall`.
+3. In *Settings > System > Power* make "turn off my screen" longer than the screensaver wait,
+   otherwise the screen goes dark before the screensaver starts.
+
+Keep the `Screensaver\lakeside` folder where it is: `lakeside.scr` needs the `_internal` folder
+next to it. The screensaver closes on any key, click or mouse movement.
+
+## How it works (lakeside.py)
+
+* **Canvas**: 288 x 162 boxes, scaled to fill the screen. Each frame is a numpy colour array; every
+  value becomes one square box with a thin dark line around it, with a soft haze and bloom on top.
+  The next frame is computed on a second core while the current one is drawn.
+* **Noise**: value noise + fractal noise (`fbm`) for leaves, grass, bark, mist, mountains, ripples.
+* **Season**: one class turns time into slow values (leaves, autumn colour, dry grass, snow, ice,
+  grey sky, flowers) that everything else reads.
+* **Tree**: leaning trunk; limbs, branches and twigs from Bezier curves; crown from noise clumped
+  along the limbs and lit from the gap; willow curtains as swaying strands.
+* **Gazebo**: built box by box: lattice skirt, steps, railings, posts, scalloped valance, shingled
+  octagonal roof, cupola and a hanging lantern.
+* **Lake**: mirrors the sky and far shore with a wobble, drifting ripples with light on every crest,
+  and boxes that twinkle in and out along the sun's path.
