@@ -912,7 +912,7 @@ def find_music(explicit=None, scene="lakeside"):
 # ----------------------------------------------------------------------------
 # the scenes, and taking turns between them
 # ----------------------------------------------------------------------------
-SCENE_NAMES = ("lakeside", "terrace")       # a new scene: a module <name>.py with SceneClass in it
+SCENE_NAMES = ("lakeside", "terrace", "vishnu")       # a new scene: a module <name>.py with SceneClass in it
 
 
 def scene_class(name):
@@ -1129,7 +1129,7 @@ def main():
     if saver == "c":
         message("Lakeside screensaver\n\nThe scenes take turns: each time the screensaver starts,\n"
                 "it shows the next one. Settings are in settings.ini.\n"
-                "Each scene's songs go in its own folder: music\\lakeside, music\\terrace.")
+                "Each scene's songs go in its own folder: music\\lakeside, music\\terrace, music\\vishnu.")
         return
 
     ap = argparse.ArgumentParser(description="Animated dot-matrix lakeside through the seasons.")
@@ -1203,6 +1203,14 @@ def main():
     from concurrent.futures import ThreadPoolExecutor
     worker = ThreadPoolExecutor(1)
 
+    def load_scene(name):
+        try:
+            cls = scene_class(name)
+        except (ImportError, AttributeError) as e:
+            print("scene", name, "not found:", e)
+            name, cls = "lakeside", Scene
+        return name, (cls(seed=args.seed, year=args.year) if cls is Scene else cls(year=args.year))
+
     def advance(t, step, year):
         scene.year = year
         if step > 0:
@@ -1255,6 +1263,24 @@ def main():
                     target = max(0.0, (math.floor(t / quarter) + k) * quarter)
                     offset += target - t
                     t = target
+                elif e.key == pygame.K_n:
+                    # the next scene, with its own song, without closing
+                    pending.result()
+                    order = [n for n in settings["scenes"] if n in SCENE_NAMES] or list(SCENE_NAMES)
+                    name = order[(order.index(name) + 1) % len(order)] if name in order else order[0]
+                    name, scene = load_scene(name)
+                    pygame.display.set_caption(name)
+                    was_muted, vol = music.muted, music.vol
+                    if music.ok:
+                        pygame.mixer.music.set_endevent()
+                        pygame.mixer.music.stop()
+                    music = Music(pygame, [] if args.mute else find_music(args.music, name), vol)
+                    if was_muted:
+                        music.toggle_mute()
+                    music.started = False
+                    year = music.year_for(args.year)
+                    t, offset, paused = 0.0, 0.0, False
+                    pending = worker.submit(advance, 0.0, 0.0, year)
                 elif e.key == pygame.K_h:
                     show_hud = not show_hud
                 elif e.key == pygame.K_m:

@@ -16,3 +16,6 @@ lakeside_*.png
 
 # whose turn it is (made by the screensaver)
 .next_scene
+
+# your own pictures for the scenes (not shared)
+art/

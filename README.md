@@ -28,6 +28,13 @@ python terrace.py --video terrace.mp4         # a silent preview video
 python terrace.py --sheet seasons.png         # the four seasons in one picture
 ```
 
+### Third scene: Lord Vishnu (vishnu.py)
+
+Made from your own picture, `art\vishnu.webp` (not shared in the repository: put it there
+yourself). The picture is turned into the same boxes and brought to life: the view drifts slowly
+closer and back, the nebulae shimmer, the stars twinkle, the Sudarshana Chakra glows and flashes,
+light pulses from his chest, the cloth to the right ripples and golden sparkles rise.
+
 ## Run
 
 Double-click `run.bat`, or:
@@ -53,8 +60,7 @@ folder), `--mute`, `--cell 6` (pixels per box), `--shot out.png --at 14` (save o
 
 ## Music
 
-Each scene has its own songs: put `.mp3`, `.ogg`, `.wav` or `.flac` files in **`music\lakeside`**
-and **`music\terrace`** (songs straight in `music` are used by a scene that has no folder of its
+Each scene has its own songs: put `.mp3`, `.ogg`, `.wav` or `.flac` files in **`music\lakeside`**, **`music\terrace`** and **`music\vishnu`** (songs straight in `music` are used by a scene that has no folder of its
 own). They play in name order and loop, fading in gently. Both the program and the screensaver use
 these folders. Songs are not part of this repository; add your own.
 
@@ -77,7 +83,7 @@ What happens then:
 
 * After the set minutes without keyboard or mouse, the screensaver starts fullscreen with music.
 * **The scenes take turns.** Each time the screensaver starts it shows the next scene in the
-  `scenes` list in `settings.ini` (lakeside, then terrace, then lakeside...), each with its own
+  `scenes` list in `settings.ini` (lakeside, then terrace, then vishnu, then lakeside again...), each with its own
   song. It remembers whose turn it is (in `.next_scene`), so it carries on after the laptop was
   turned off. A new scene is a `<name>.py` with a `SceneClass`, added to `SCENE_NAMES` in
   `lakeside.py` and to the list in `settings.ini`.
@@ -117,3 +123,19 @@ next to it.
   octagonal roof, cupola and a hanging lantern.
 * **Lake**: mirrors the sky and far shore with a wobble, drifting ripples with light on every crest,
   and boxes that twinkle in and out along the sun's path.
+
+## Keyboard shortcuts
+
+Run `add_shortcuts.ps1` once (after building) to get these anywhere in Windows:
+
+| Keys | What it does |
+|---|---|
+| Ctrl+Alt+S | Start the screensaver now (the next scene in turn; any key closes it) |
+| Ctrl+Alt+1 | Open the lakeside scene with its song |
+| Ctrl+Alt+2 | Open the terrace scene with its song |
+| Ctrl+Alt+3 | Open the Lord Vishnu scene with its song |
+
+They live in Start > Screensaver; delete that folder to remove them.
+
+When you open a scene yourself: **N** next scene (with its song), **Space** pause, **← / →** previous / next season,
+**M** mute, **+ / −** volume, **H** season panel, **S** screenshot, **Esc** close.
